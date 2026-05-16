@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>VidLoad</title>
+
+  <style>
+    body{
+      font-family:Arial,sans-serif;
+      background:#0f172a;
+      color:white;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      min-height:100vh;
+      margin:0;
+    }
+
+    .card{
+      background:#1e293b;
+      width:420px;
+      padding:30px;
+      border-radius:18px;
+      box-shadow:0 10px 30px rgba(0,0,0,.35);
+    }
+
+    input{
+      width:100%;
+      padding:14px;
+      border:none;
+      border-radius:10px;
+      margin-top:12px;
+      box-sizing:border-box;
+      font-size:16px;
+    }
+
+    button{
+      width:100%;
+      padding:14px;
+      border:none;
+      border-radius:10px;
+      margin-top:14px;
+      cursor:pointer;
+      background:#3b82f6;
+      color:white;
+      font-size:16px;
+    }
+
+    button:hover{
+      background:#2563eb;
+    }
+
+    video{
+      width:100%;
+      margin-top:16px;
+      border-radius:10px;
+    }
+
+    .result{
+      display:none;
+      margin-top:20px;
+    }
+
+    a{
+      display:inline-block;
+      margin-top:12px;
+      color:#60a5fa;
+      text-decoration:none;
+      font-weight:bold;
+    }
+
+    .status{
+      margin-top:12px;
+      color:#cbd5e1;
+      font-size:14px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="card">
+  <h1>VidLii Downloader</h1>
+
+  <p>Paste a VidLii video URL:</p>
+
+  <input
+    id="videoUrl"
+    type="text"
+    placeholder="https://www.vidlii.com/watch?v=xxxxx"
+  />
+
+  <button onclick="extractVideo()">
+    Download
+  </button>
+
+  <div class="status" id="status"></div>
+
+  <div class="result" id="result">
+
+    <video id="player" controls></video>
+
+    <a id="downloadBtn" download>
+      Download Video
+    </a>
+
+  </div>
+</div>
+
+<script>
+async function extractVideo(){
+
+  const input = document.getElementById("videoUrl").value.trim();
+  const status = document.getElementById("status");
+  const result = document.getElementById("result");
+  const player = document.getElementById("player");
+  const downloadBtn = document.getElementById("downloadBtn");
+
+  if(!input){
+    alert("Enter a URL");
+    return;
+  }
+
+  status.innerText = "Extracting video...";
+
+  try{
+
+    // PUBLIC CORS PROXY
+    const proxy =
+      "https://corsproxy.io/?";
+
+    const response =
+      await fetch(proxy + encodeURIComponent(input));
+
+    const html = await response.text();
+
+    // FIND MP4
+    const matches =
+      html.match(/https?:\/\/[^"' ]+\.mp4[^"' ]*/gi);
+
+    if(!matches || matches.length === 0){
+      throw new Error("No MP4 found");
+    }
+
+    let videoUrl = matches[0];
+
+    // FIX ESCAPED SLASHES
+    videoUrl =
+      videoUrl.replace(/\\\//g,"/");
+
+    player.src = videoUrl;
+
+    downloadBtn.href = videoUrl;
+
+    const parts = videoUrl.split("/");
+    const filename =
+      parts[parts.length - 1];
+
+    downloadBtn.download = filename;
+    downloadBtn.innerText =
+      "Download " + filename;
+
+    result.style.display = "block";
+
+    status.innerText = "Success";
+
+  }catch(err){
+
+    console.error(err);
+
+    status.innerText =
+      "Failed to extract video";
+
+    alert(
+      "This video may block extraction or the proxy may be down."
+    );
+  }
+}
+</script>
+
+</body>
+</html>
